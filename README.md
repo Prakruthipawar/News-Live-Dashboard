@@ -104,8 +104,7 @@ Example:
 
 Prakruthi M Pawar
 
-LinkedIn: http://www.linkedin.com/in/prakruthi-m-pawar-2005
-GitHub: 
+LinkedIn: http://www.linkedin.com/in/prakruthi-m-pawar-2005 
 
 ---
 
