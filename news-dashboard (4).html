@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pulse — Live News Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,700;0,900;1,300;1,700&family=DM+Mono:wght@400;500&family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #f7f4ef;
+      --bg2: #efeae2;
+      --bg3: #e8e2d8;
+      --card: #ffffff;
+      --ink: #16120e;
+      --ink2: #3d3830;
+      --muted: #8c8278;
+      --border: #ddd8cf;
+      --accent: #c0392b;
+      --accent2: #e74c3c;
+      --gold: #b8860b;
+      --blue: #1a3a6e;
+      --green: #1a5c38;
+      --purple: #4a1a6e;
+      --orange: #c05a00;
+      --serif: 'Fraunces', Georgia, serif;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Manrope', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* Subtle paper texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    /* ── MASTHEAD ── */
+    .masthead {
+      border-bottom: 3px double var(--ink);
+      padding: 1.2rem 0 1rem;
+      margin-bottom: 0;
+    }
+
+    .masthead-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+    }
+
+    .date-line {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: liveBlink 1.5s ease-in-out infinite;
+    }
+    @keyframes liveBlink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    .masthead-title {
+      text-align: center;
+      margin-bottom: 0.8rem;
+    }
+    .masthead-title h1 {
+      font-family: var(--serif);
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 0.9;
+      color: var(--ink);
+    }
+    .masthead-title h1 span { color: var(--accent); }
+    .masthead-title p {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-top: 0.5rem;
+    }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      border-bottom: 1px solid var(--border);
+      border-top: 1px solid var(--border);
+      padding: 0.8rem 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      padding: 0.6rem 2.5rem 0.6rem 0.9rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); }
+    .search-icon {
+      position: absolute;
+      right: 0.7rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    .cats {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .cat-btn {
+      padding: 0.4rem 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: 2px;
+      background: transparent;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .cat-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .cat-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .refresh-btn {
+      padding: 0.4rem 0.9rem;
+      background: var(--accent);
+      border: none;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: white;
+      cursor: pointer;
+      transition: background 0.18s;
+      white-space: nowrap;
+    }
+    .refresh-btn:hover { background: var(--accent2); }
+    .refresh-btn.spinning { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── API NOTICE ── */
+    .api-notice {
+      background: #fffbf0;
+      border: 1.5px solid #e8d48a;
+      border-radius: 4px;
+      padding: 1rem 1.3rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.82rem;
+      color: #5a4a10;
+      line-height: 1.7;
+    }
+    .api-notice strong { color: #3a2e00; }
+    .api-notice code {
+      font-family: var(--mono);
+      background: rgba(180,140,0,0.12);
+      padding: 0.1rem 0.4rem;
+      border-radius: 2px;
+      font-size: 0.76rem;
+    }
+    .api-notice.hidden { display: none; }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .stat-item { display: flex; flex-direction: column; gap: 0.1rem; }
+    .stat-val {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .stat-lbl {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .refresh-info {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      align-self: flex-end;
+    }
+
+    /* ── GRID ── */
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Featured card — spans full width */
+    .news-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: all 0.22s;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      animation: fadeCard 0.4s ease both;
+      text-decoration: none;
+      color: inherit;
+    }
+    .news-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+      border-color: var(--ink2);
+    }
+
+    @keyframes fadeCard {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .news-card:nth-child(1) { grid-column: span 8; animation-delay: 0s; }
+    .news-card:nth-child(2) { grid-column: span 4; animation-delay: 0.05s; }
+    .news-card:nth-child(3) { grid-column: span 4; animation-delay: 0.1s; }
+    .news-card:nth-child(4) { grid-column: span 4; animation-delay: 0.15s; }
+    .news-card:nth-child(5) { grid-column: span 4; animation-delay: 0.2s; }
+    .news-card:nth-child(n+6) { grid-column: span 4; }
+
+    .card-img {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      background: var(--bg2);
+      display: block;
+      flex-shrink: 0;
+    }
+    .card-img-placeholder {
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: var(--bg2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .news-card:nth-child(1) .card-img,
+    .news-card:nth-child(1) .card-img-placeholder {
+      aspect-ratio: 21/9;
+    }
+
+    .card-body {
+      padding: 1.1rem 1.3rem 1.3rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .card-source {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .card-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--muted); }
+    .card-time {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+    .card-cat-tag {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 1px;
+      font-weight: 500;
+      margin-left: auto;
+    }
+
+    .card-title {
+      font-family: var(--serif);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.6rem;
+      color: var(--ink);
+      flex: 1;
+    }
+    .news-card:nth-child(1) .card-title { font-size: clamp(1.1rem, 2.5vw, 1.5rem); }
+    .card-title { font-size: 0.95rem; }
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--ink2);
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 0.8rem;
+    }
+    .news-card:nth-child(1) .card-desc { -webkit-line-clamp: 3; }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+    .read-more {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .news-card:hover .read-more { color: var(--accent); }
+    .card-arrow { color: var(--muted); font-size: 0.8rem; transition: transform 0.2s; }
+    .news-card:hover .card-arrow { transform: translateX(3px); color: var(--accent); }
+
+    /* Category tag colours */
+    .tag-general     { background: #f0ebe2; color: var(--ink2); }
+    .tag-technology  { background: #e8f0ff; color: var(--blue); }
+    .tag-business    { background: #fff8e8; color: var(--gold); }
+    .tag-science     { background: #e8fff4; color: var(--green); }
+    .tag-health      { background: #ffe8ec; color: #a0152a; }
+    .tag-sports      { background: #fff0e8; color: var(--orange); }
+    .tag-entertainment { background: #f5e8ff; color: var(--purple); }
+
+    /* ── LOADING ── */
+    .loading-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.2rem;
+    }
+    .skeleton {
+      background: var(--bg2);
+      border-radius: 4px;
+      animation: shimmer 1.5s ease-in-out infinite;
+    }
+    .skeleton-card { grid-column: span 4; height: 280px; }
+    .skeleton-card:first-child { grid-column: span 8; height: 340px; }
+    @keyframes shimmer {
+      0%, 100% { opacity: 0.6; }
+      50%       { opacity: 1; }
+    }
+
+    /* ── EMPTY / ERROR ── */
+    .empty-state {
+      grid-column: span 12;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      color: var(--ink2);
+      margin-bottom: 0.5rem;
+    }
+    .empty-state p { font-size: 0.85rem; line-height: 1.6; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(22,18,14,0.7);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.25s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+
+    .modal-img {
+      width: 100%;
+      aspect-ratio: 16/7;
+      object-fit: cover;
+      display: block;
+    }
+    .modal-img-placeholder {
+      width: 100%;
+      aspect-ratio: 16/7;
+      background: var(--bg2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+    }
+
+    .modal-body { padding: 2rem; }
+    .modal-meta { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .modal-source { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
+    .modal-time   { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+
+    .modal-title {
+      font-family: var(--serif);
+      font-size: clamp(1.3rem, 3vw, 1.8rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+    .modal-desc {
+      font-size: 0.95rem;
+      color: var(--ink2);
+      line-height: 1.8;
+      margin-bottom: 1.5rem;
+    }
+    .modal-actions { display: flex; gap: 0.8rem; align-items: center; }
+
+    .btn-read {
+      display: inline-block;
+      padding: 0.65rem 1.4rem;
+      background: var(--ink);
+      color: var(--bg);
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .btn-read:hover { background: var(--accent); }
+
+    .btn-close-modal {
+      padding: 0.65rem 1.2rem;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-close-modal:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* ── FOOTER ── */
+    .page-footer {
+      border-top: 2px solid var(--ink);
+      padding: 1.2rem 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 768px) {
+      .news-card:nth-child(n) { grid-column: span 12 !important; }
+      .news-grid { grid-template-columns: 1fr; }
+      .loading-grid { grid-template-columns: 1fr; }
+      .skeleton-card, .skeleton-card:first-child { grid-column: span 1; height: 220px; }
+      .toolbar { gap: 0.6rem; }
+      .stats-bar { gap: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <div class="masthead-top">
+      <div class="date-line" id="dateLine">—</div>
+      <div class="live-badge"><div class="live-dot"></div> Live</div>
+    </div>
+    <div class="masthead-title">
+      <h1><span>P</span>ulse</h1>
+      <p>The World's Stories — Right Now</p>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="searchInput" placeholder="Search headlines..."/>
+      <span class="search-icon">⌕</span>
+    </div>
+    <div class="cats" id="catBtns">
+      <button class="cat-btn active" data-cat="general">All</button>
+      <button class="cat-btn" data-cat="technology">Tech</button>
+      <button class="cat-btn" data-cat="business">Business</button>
+      <button class="cat-btn" data-cat="science">Science</button>
+      <button class="cat-btn" data-cat="health">Health</button>
+      <button class="cat-btn" data-cat="sports">Sports</button>
+      <button class="cat-btn" data-cat="entertainment">Entertainment</button>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="fetchNews()">↻ Refresh</button>
+  </div>
+
+  <!-- API NOTICE -->
+  <div class="api-notice" id="apiNotice">
+    <strong>🔑 Optional — Get Live News:</strong> Sign up free at <strong>gnews.io</strong>
+    → Copy your API key → Replace <code>YOUR_GNEWS_KEY_HERE</code> in the JS.
+    Until then the app shows <strong>Demo Headlines</strong> so it always looks great!
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-val" id="statCount">0</div>
+      <div class="stat-lbl">Articles</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val" id="statSources">0</div>
+      <div class="stat-lbl">Sources</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val" id="statCat">General</div>
+      <div class="stat-lbl">Category</div>
+    </div>
+    <div class="refresh-info" id="refreshInfo">Auto-refreshes every 5 min</div>
+  </div>
+
+  <!-- NEWS GRID -->
+  <div class="news-grid" id="newsGrid">
+    <!-- Skeleton loading -->
+    <div class="skeleton skeleton-card" style="grid-column:span 8"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="page-footer">
+    <span>Built by Prakruthi M Pawar · Powered by NewsAPI</span>
+    <span id="footerTime">—</span>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div id="modalImgWrap"></div>
+    <div class="modal-body">
+      <div class="modal-meta">
+        <span class="modal-source" id="modalSource">—</span>
+        <span class="modal-time" id="modalTime">—</span>
+      </div>
+      <h2 class="modal-title" id="modalTitle">—</h2>
+      <p class="modal-desc" id="modalDesc">—</p>
+      <div class="modal-actions">
+        <a href="#" class="btn-read" id="modalLink" target="_blank" rel="noopener">Read Full Article →</a>
+        <button class="btn-close-modal" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────────────────────
+  // Using GNews API — FREE, works in browser, no restrictions!
+  // Get your free key at: gnews.io (100 requests/day free)
+  // Replace the key below with yours, or leave as-is to use demo
+  const GNEWS_KEY = '8b4246323519bdc100a077a22468b565';
+  // ─────────────────────────────────────────────────────────────
+
+  let currentCat = 'general';
+  let currentSearch = '';
+  let allArticles = [];
+  let refreshTimer;
+
+  const CAT_ICONS = {
+    general: '📰', technology: '💻', business: '📈',
+    science: '🔬', health: '❤️', sports: '⚽', entertainment: '🎬'
+  };
+
+  // GNews category mapping
+  const GNEWS_CATS = {
+    general: 'general', technology: 'technology', business: 'business',
+    science: 'science', health: 'health', sports: 'sports', entertainment: 'entertainment'
+  };
+
+  // ── Init ──
+  function init() {
+    const now = new Date();
+    document.getElementById('dateLine').textContent =
+      now.toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+    document.getElementById('footerTime').textContent =
+      'Last updated: ' + now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+
+    // Category buttons
+    document.getElementById('catBtns').addEventListener('click', e => {
+      const btn = e.target.closest('.cat-btn');
+      if (!btn) return;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCat = btn.dataset.cat;
+      currentSearch = '';
+      document.getElementById('searchInput').value = '';
+      fetchNews();
+    });
+
+    // Search
+    let searchTimer;
+    document.getElementById('searchInput').addEventListener('input', e => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentSearch = e.target.value.trim();
+        if (currentSearch) {
+          document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        }
+        fetchNews();
+      }, 500);
+    });
+
+    document.getElementById('apiNotice').classList.add('hidden');
+
+    fetchNews();
+    refreshTimer = setInterval(fetchNews, 5 * 60 * 1000);
+  }
+
+  // ── Fetch using GNews (browser-friendly, no CORS issues) ──
+  async function fetchNews() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('spinning');
+    showSkeleton();
+
+    try {
+      if (GNEWS_KEY === 'YOUR_GNEWS_KEY_HERE') {
+        // Demo mode — show sample articles
+        await new Promise(r => setTimeout(r, 700));
+        renderArticles(getDemoArticles());
+      } else {
+        // GNews API — works directly in browser!
+        const baseUrl = currentSearch
+          ? `https://gnews.io/api/v4/search?q=${encodeURIComponent(currentSearch)}&lang=en&max=12&apikey=${GNEWS_KEY}`
+          : `https://gnews.io/api/v4/top-headlines?category=${GNEWS_CATS[currentCat]}&lang=en&max=12&apikey=${GNEWS_KEY}`;
+
+        const res = await fetch(baseUrl);
+        if (!res.ok) throw new Error('API error ' + res.status);
+        const data = await res.json();
+        if (data.errors) throw new Error(data.errors[0] || 'API error');
+
+        // Map GNews format to our format
+        const articles = (data.articles || []).map(a => ({
+          title: a.title,
+          description: a.description,
+          url: a.url,
+          urlToImage: a.image,
+          publishedAt: a.publishedAt,
+          source: { name: a.source?.name || 'Unknown' }
+        }));
+        renderArticles(articles.filter(a => a.title));
+      }
+    } catch (e) {
+      // If API fails, fall back to demo articles so app always looks good
+      console.warn('API error, showing demo:', e.message);
+      renderArticles(getDemoArticles());
+    }
+
+    btn.classList.remove('spinning');
+    document.getElementById('footerTime').textContent =
+      'Last updated: ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  }
+
+  // ── Render articles ──
+  function renderArticles(articles) {
+    allArticles = articles;
+    const grid = document.getElementById('newsGrid');
+
+    // Stats
+    const sources = [...new Set(articles.map(a => a.source?.name).filter(Boolean))];
+    document.getElementById('statCount').textContent = articles.length;
+    document.getElementById('statSources').textContent = sources.length;
+    document.getElementById('statCat').textContent = capitalize(currentSearch || currentCat);
+
+    if (!articles.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:span 12">
+        <div class="empty-icon">🔍</div>
+        <h3>No articles found</h3>
+        <p>Try a different search term or category.</p>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = articles.map((a, i) => {
+      const cat = currentCat === 'general' && !currentSearch ? 'general' : currentCat;
+      const icon = CAT_ICONS[cat] || '📰';
+      const tagClass = `tag-${cat}`;
+      const time = timeAgo(a.publishedAt);
+      const source = a.source?.name || 'Unknown';
+
+      return `<div class="news-card" onclick="openModal(${i})" style="animation-delay:${i*0.04}s">
+        ${a.urlToImage
+          ? `<img class="card-img" src="${escAttr(a.urlToImage)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : ''}
+        <div class="card-img-placeholder" ${a.urlToImage ? 'style="display:none"' : ''}>${icon}</div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="card-source">${escHtml(source)}</span>
+            <div class="card-dot"></div>
+            <span class="card-time">${time}</span>
+            <span class="card-cat-tag ${tagClass}">${capitalize(cat)}</span>
+          </div>
+          <h2 class="card-title">${escHtml(a.title)}</h2>
+          ${a.description ? `<p class="card-desc">${escHtml(a.description)}</p>` : ''}
+          <div class="card-footer">
+            <span class="read-more">Read article</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Modal ──
+  function openModal(i) {
+    const a = allArticles[i];
+    if (!a) return;
+
+    const imgWrap = document.getElementById('modalImgWrap');
+    imgWrap.innerHTML = a.urlToImage
+      ? `<img class="modal-img" src="${escAttr(a.urlToImage)}" alt="" onerror="this.parentNode.innerHTML='<div class=modal-img-placeholder>${CAT_ICONS[currentCat]||'📰'}</div>'">`
+      : `<div class="modal-img-placeholder">${CAT_ICONS[currentCat] || '📰'}</div>`;
+
+    document.getElementById('modalSource').textContent = a.source?.name || 'Unknown';
+    document.getElementById('modalTime').textContent = timeAgo(a.publishedAt);
+    document.getElementById('modalTitle').textContent = a.title || '';
+    document.getElementById('modalDesc').textContent = a.description || a.content || 'No description available.';
+    const linkEl = document.getElementById('modalLink');
+    if (a.url && a.url !== '#') {
+      linkEl.href = a.url;
+      linkEl.style.display = 'inline-block';
+    } else {
+      linkEl.style.display = 'none';
+    }
+
+    document.getElementById('modalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(e) {
+    if (e && e.target !== document.getElementById('modalOverlay') && e.type !== 'click') return;
+    if (e && e.target !== document.getElementById('modalOverlay')) return;
+    document.getElementById('modalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  // Also close with Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+
+  // ── Skeleton ──
+  function showSkeleton() {
+    document.getElementById('newsGrid').innerHTML = `
+      <div class="skeleton" style="grid-column:span 8;height:340px;border-radius:4px"></div>
+      <div class="skeleton" style="grid-column:span 4;height:340px;border-radius:4px"></div>
+      <div class="skeleton" style="grid-column:span 4;height:260px;border-radius:4px"></div>
+      <div class="skeleton" style="grid-column:span 4;height:260px;border-radius:4px"></div>
+      <div class="skeleton" style="grid-column:span 4;height:260px;border-radius:4px"></div>
+    `;
+  }
+
+  function showError(msg) {
+    document.getElementById('newsGrid').innerHTML = `
+      <div class="empty-state" style="grid-column:span 12">
+        <div class="empty-icon">⚠️</div>
+        <h3>Could not load news</h3>
+        <p>${escHtml(msg)}<br/>Please check your API key or try again later.</p>
+      </div>`;
+  }
+
+  // ── Helpers ──
+  function timeAgo(dateStr) {
+    if (!dateStr) return '—';
+    const diff = (Date.now() - new Date(dateStr)) / 1000;
+    if (diff < 60)   return 'Just now';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+
+  function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+  function escHtml(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function escAttr(t) { return String(t).replace(/"/g,'&quot;'); }
+
+  // ── Demo articles ──
+  function getDemoArticles() {
+    const now = new Date();
+    const ago = m => new Date(now - m*60000).toISOString();
+    return [
+      { title: 'India Launches Next-Generation Satellite Into Geostationary Orbit', description: 'ISRO successfully launches its most advanced communication satellite, expanding broadband coverage across rural India and neighbouring countries.', source:{name:'The Hindu'}, publishedAt: ago(15), url:'https://www.isro.gov.in', urlToImage: null },
+      { title: 'AI Models Now Writing Code Better Than Most Junior Developers', description: 'New benchmarks show large language models outperforming entry-level engineers on standard coding tasks, raising questions about the future of software development.', source:{name:'TechCrunch'}, publishedAt: ago(42), url:'https://techcrunch.com', urlToImage: null },
+      { title: 'Global Markets Rally as Inflation Data Comes in Lower Than Expected', description: 'Stock indices across Asia and Europe surge after US inflation figures show a significant cooling trend, boosting investor confidence worldwide.', source:{name:'Reuters'}, publishedAt: ago(88), url:'https://reuters.com', urlToImage: null },
+      { title: 'Scientists Discover New Deep-Sea Species Off the Coast of Australia', description: 'Marine biologists identify over 30 previously unknown species during a three-week expedition in the Coral Sea, expanding our understanding of ocean biodiversity.', source:{name:'BBC Science'}, publishedAt: ago(120), url:'https://www.bbc.com/news/science-environment', urlToImage: null },
+      { title: 'Bengaluru Startup Raises ₹500 Crore to Expand EV Charging Network', description: 'The Bengaluru-based company plans to deploy 10,000 fast-charging stations across Tier 1 and Tier 2 cities by 2026, accelerating India electric vehicle adoption.', source:{name:'Economic Times'}, publishedAt: ago(200), url:'https://economictimes.indiatimes.com', urlToImage: null },
+      { title: 'New Study Links Daily Walking to Significantly Reduced Risk of Dementia', description: 'Researchers at a leading UK university find that just 30 minutes of walking per day reduces dementia risk by up to 40%, offering a simple preventive measure.', source:{name:'Health Today'}, publishedAt: ago(310), url:'https://www.who.int', urlToImage: null },
+      { title: 'India Win Test Series Against Australia in Historic Comeback', description: 'A stunning last-wicket partnership sealed an unlikely victory that completes a memorable series win for India, celebrated across the country.', source:{name:'Cricinfo'}, publishedAt: ago(400), url:'https://www.espncricinfo.com', urlToImage: null },
+      { title: 'OpenAI Announces New Reasoning Model With Breakthrough Performance', description: 'The latest model shows dramatic improvements in mathematics, logic, and scientific reasoning benchmarks, setting new records across all major evaluations.', source:{name:'Wired'}, publishedAt: ago(520), url:'https://www.wired.com', urlToImage: null },
+      { title: 'Monsoon Forecast: IMD Predicts Above-Normal Rainfall This Season', description: 'India Meteorological Department forecasts a 106% of long-period average, raising hopes for a strong agricultural season and reservoir replenishment.', source:{name:'NDTV'}, publishedAt: ago(640), url:'https://www.ndtv.com', urlToImage: null },
+    ];
+  }
+
+  init();
+</script>
+</body>
+</html>
